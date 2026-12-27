@@ -47,10 +47,34 @@ jobs:
           java -jar morphe-desktop-*-all.jar patch -p patches.mpp -e "Disable update check" ProPDA-4.9.3.apk 2>&1 | tee patch.log
           ls -l
 
+      - name: Check the patched manifest
+        run: |
+          pip install -q androguard
+          python3 - <<'PY'
+          import glob
+          from loguru import logger
+          logger.remove()
+          from androguard.core.apk import APK
+          a = APK(glob.glob("work/ProPDA/*.apk")[0])
+          x = a.get_android_manifest_axml().get_xml()
+          x = x.decode() if isinstance(x, bytes) else str(x)
+          perms = set(a.get_permissions())
+          checks = {
+              "package unchanged": a.get_package() == "ru.forpdateam.forpda.parallel",
+              "allowBackup=false": 'android:allowBackup="false"' in x,
+              "no RuStore service": "SendMetricsEventJobService" not in x,
+              "no badge permissions": not any("badge" in p.lower() or "launcher.permission" in p for p in perms),
+              "INTERNET kept": "android.permission.INTERNET" in perms,
+          }
+          for k, v in checks.items():
+              print(("OK   " if v else "FAIL ") + k)
+          raise SystemExit(0 if all(checks.values()) else 1)
+          PY
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: expda-verify
           path: |
-            work/*patched*.apk
+            work/ProPDA/*.apk
             work/patch.log
