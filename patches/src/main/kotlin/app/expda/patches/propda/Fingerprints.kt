@@ -1,6 +1,7 @@
 package app.expda.patches.propda
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.literal
 import app.morphe.patcher.string
 
 // ProPDA is shrunk by R8, so class and method names change between versions.
@@ -36,5 +37,34 @@ internal object RemoteRulesSyncFingerprint : Fingerprint(
 internal object UpdateFeedFingerprint : Fingerprint(
     filters = listOf(
         string("https://github.com/lenox108/ProPDA/releases.atom"),
+    ),
+)
+
+/**
+ * The "ProPDA notices" row on top of the QMS dialog list (a chat with the developer).
+ * It is shown when this predicate is true; 1303224 is a magic number inside it.
+ */
+internal object NoticesRowVisibleFingerprint : Fingerprint(
+    returnType = "Z",
+    parameters = listOf(),
+    filters = listOf(
+        literal(1303224),
+    ),
+)
+
+/** Single HTTP helper of the notices client: POST <developer server>/notices/..., header X-Box, returns (code, json). */
+internal object NoticesRequestFingerprint : Fingerprint(
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Lorg/json/JSONObject;", "[B"),
+    filters = listOf(
+        string("/notices/"),
+        string("X-Box"),
+    ),
+)
+
+/** Downloads a notice attachment from the developer server. */
+internal object NoticesFileDownloadFingerprint : Fingerprint(
+    returnType = "Z",
+    filters = listOf(
+        string("/notices/file"),
     ),
 )
