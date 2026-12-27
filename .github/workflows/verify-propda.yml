@@ -39,7 +39,10 @@ jobs:
 
       - name: Patch
         run: |
-          cp patches/build/libs/patches-*.mpp work/patches.mpp
+          find patches/build -maxdepth 3 \( -name '*.mpp' -o -name '*.jar' \) -print
+          f=$(find patches/build -maxdepth 3 -name '*.mpp' | head -1)
+          test -n "$f"
+          cp "$f" work/patches.mpp
           cd work
           java -jar morphe-desktop-*-all.jar patch -p patches.mpp -e "Disable update check" ProPDA-4.9.3.apk 2>&1 | tee patch.log
           ls -l
