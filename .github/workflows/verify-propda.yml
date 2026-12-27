@@ -1,0 +1,53 @@
+name: Verify patches on ProPDA 4.9.3
+
+# Builds the patches, downloads the public ProPDA 4.9.3 APK and the Morphe CLI, and applies the
+# patches so broken fingerprints show up here. The patched APK is uploaded as an artifact.
+on:
+  workflow_dispatch:
+  push:
+    branches: [expda]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build patches file
+        run: ./gradlew :patches:buildAndroid --no-daemon
+
+      - name: Download ProPDA 4.9.3
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          url=$(gh api repos/lenox108/ProPDA/releases --paginate --jq '.[].assets[] | select(.name=="ProPDA-4.9.3.apk") | .browser_download_url' | head -1)
+          echo "APK url: $url"
+          test -n "$url"
+          mkdir -p work && curl -sSfL -o work/ProPDA-4.9.3.apk "$url"
+          ls -l work
+
+      - name: Download Morphe CLI
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download -R MorpheApp/morphe-desktop --pattern '*-all.jar' --dir work
+          ls -l work
+
+      - name: Patch
+        run: |
+          cp patches/build/libs/patches-*.mpp work/patches.mpp
+          cd work
+          java -jar morphe-desktop-*-all.jar patch -p patches.mpp -e "Disable update check" ProPDA-4.9.3.apk 2>&1 | tee patch.log
+          ls -l
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: expda-verify
+          path: |
+            work/*patched*.apk
+            work/patch.log
