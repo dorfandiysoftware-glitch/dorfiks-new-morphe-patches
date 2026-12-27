@@ -51,7 +51,7 @@ jobs:
         run: |
           pip install -q androguard
           python3 - <<'PY'
-          import glob
+          import glob, re
           from loguru import logger
           logger.remove()
           from androguard.core.apk import APK
@@ -64,6 +64,7 @@ jobs:
               "allowBackup=false": 'android:allowBackup="false"' in x,
               "no RuStore service": "SendMetricsEventJobService" not in x,
               "no badge permissions": not any("badge" in p.lower() or "launcher.permission" in p for p in perms),
+              "FCM receiver disabled": "FcmMessagingReceiver" in x and re.search(r'FcmMessagingReceiver[^>]*android:enabled="false"|android:enabled="false"[^>]*FcmMessagingReceiver', x) is not None,
               "INTERNET kept": "android.permission.INTERNET" in perms,
           }
           for k, v in checks.items():

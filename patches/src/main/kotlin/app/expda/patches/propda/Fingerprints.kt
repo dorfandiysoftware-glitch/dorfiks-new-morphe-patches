@@ -68,3 +68,22 @@ internal object NoticesFileDownloadFingerprint : Fingerprint(
         string("/notices/file"),
     ),
 )
+
+/** Asks Google Play services for a push registration token (hand-written C2DM request, no Firebase SDK). */
+internal object GmsPushTokenRequestFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("I", "Landroid/os/Bundle;"),
+    filters = listOf(
+        string("com.google.iid.TOKEN_REQUEST"),
+    ),
+)
+
+/**
+ * Fallback host list for the 4PDA instant channel, downloaded from a third party's GitHub gist
+ * when the direct connection to app.4pda.to:993 fails.
+ */
+internal object AppChannelProvisionFingerprint : Fingerprint(
+    filters = listOf(
+        string("https://gist.githubusercontent.com/aigilea/152b043823de7cfeacd06f348b78ec25/raw/provision.json"),
+    ),
+)
