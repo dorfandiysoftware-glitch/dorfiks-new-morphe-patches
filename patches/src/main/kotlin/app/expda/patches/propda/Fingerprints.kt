@@ -1,0 +1,40 @@
+package app.expda.patches.propda
+
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.string
+
+// ProPDA is shrunk by R8, so class and method names change between versions.
+// Every fingerprint therefore matches on string constants, which survive shrinking.
+
+/**
+ * Uploads the last crash report (user nickname, device model, Android version, integrity data)
+ * to a relay URL that is read from the remotely synced "rules".
+ */
+internal object CrashReportUploadFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;"),
+    filters = listOf(
+        string("not configured (no relay url in rules)"),
+    ),
+)
+
+/**
+ * Fetches the developer's signed remote "rules" and stores them under `sync.rules.*`
+ * (allow list, mode, minimum version, tags, the crash relay URL, ...).
+ * Its first instruction loads the default "nothing changed" result, which is returned instead.
+ */
+internal object RemoteRulesSyncFingerprint : Fingerprint(
+    returnType = "L",
+    parameters = listOf("Z"),
+    filters = listOf(
+        string("sync.rules.cross_at"),
+        string("sync.rules.diag_dst"),
+    ),
+)
+
+/** Reads the GitHub releases feed of the upstream ProPDA repository. */
+internal object UpdateFeedFingerprint : Fingerprint(
+    filters = listOf(
+        string("https://github.com/lenox108/ProPDA/releases.atom"),
+    ),
+)
